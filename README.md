@@ -5,6 +5,10 @@ English | [日本語](README.ja.md)
 Shows the indices a DXer checks before getting on the air, plus space weather
 events in progress, in the Omarchy bar.
 
+<img src="docs/screenshot-en.png" alt="Solar Condition popup" width="406">
+
+The bar widget (`☼ 125 K2`) and its popup on a quiet day.
+
 **Bar:** `☼ 125 K3` (SFI and Kp). While an event is in progress the icon changes,
 NOAA scale codes are appended (`R2 S1 G3`), and the label is drawn in the urgent
 color for anything at R/S/G 1 or worse.
