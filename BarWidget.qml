@@ -168,20 +168,30 @@ BarWidget {
   property var pending: ({})
 
   // GET a Model.SOURCES entry as text into `done(text)`, "" on any failure.
+  // The size limit is enforced while the response arrives, not after: a
+  // Content-Length over the limit aborts at the headers, and `sizeGuard`
+  // aborts a transfer as soon as the received body passes the limit.
   function fetchText(slot, done) {
     var source = Model.SOURCES[slot]
     var prev = pending[slot]
     if (prev) {
       if (Date.now() - prev.started < timeoutMs) return false
-      prev.xhr.abort()
+      cancel(slot, prev, "timeout")
     }
     var xhr = new XMLHttpRequest()
-    var entry = { xhr: xhr, started: Date.now(), done: done, finished: false }
+    var entry = { xhr: xhr, started: Date.now(), done: done, finished: false, max: source.max }
     pending[slot] = entry
     watchdog.start()
     xhr.onreadystatechange = function() {
-      if (xhr.readyState !== XMLHttpRequest.DONE) return
-      root.finish(slot, entry, xhr.status === 200 && xhr.responseText.length <= source.max ? xhr.responseText : "")
+      if (entry.finished) return
+      if (xhr.readyState === XMLHttpRequest.HEADERS_RECEIVED) {
+        var declared = Number(xhr.getResponseHeader("Content-Length"))
+        if (declared > entry.max) root.cancel(slot, entry, "Content-Length " + declared)
+      } else if (xhr.readyState === XMLHttpRequest.LOADING) {
+        if (!root.oversized(entry)) sizeGuard.start()
+      } else if (xhr.readyState === XMLHttpRequest.DONE) {
+        root.finish(slot, entry, xhr.status === 200 && xhr.responseText.length <= entry.max ? xhr.responseText : "")
+      }
     }
     xhr.open("GET", source.url)
     xhr.send()
@@ -195,6 +205,39 @@ BarWidget {
     entry.done(text)
   }
 
+  // Fails the request first, so the abort's own DONE callback is ignored and
+  // the last valid data stays on screen.
+  function cancel(slot, entry, reason) {
+    if (entry.finished) return
+    console.warn("solar-condition: aborted " + slot + " (" + reason + ")")
+    finish(slot, entry, "")
+    entry.xhr.abort()
+  }
+
+  // True (and aborted) once a transfer in progress has passed its limit.
+  function oversized(entry) {
+    if (entry.finished || entry.xhr.readyState !== XMLHttpRequest.LOADING) return false
+    if (entry.xhr.responseText.length <= entry.max) return false
+    for (var slot in pending) if (pending[slot] === entry) cancel(slot, entry, "over " + entry.max + " bytes")
+    return true
+  }
+
+  // Checks transfers in progress against their size limit; runs only while
+  // something is downloading.
+  Timer {
+    id: sizeGuard
+    interval: 100
+    repeat: true
+    onTriggered: {
+      var loading = false
+      for (var slot in root.pending) {
+        var entry = root.pending[slot]
+        if (!root.oversized(entry) && entry.xhr.readyState === XMLHttpRequest.LOADING) loading = true
+      }
+      if (!loading) stop()
+    }
+  }
+
   // Aborts requests that have hung past the timeout.
   Timer {
     id: watchdog
@@ -204,10 +247,8 @@ BarWidget {
       var any = false
       for (var slot in root.pending) {
         var entry = root.pending[slot]
-        if (Date.now() - entry.started > root.timeoutMs) {
-          entry.xhr.abort()
-          root.finish(slot, entry, "")
-        } else any = true
+        if (Date.now() - entry.started > root.timeoutMs) root.cancel(slot, entry, "timeout")
+        else any = true
       }
       if (!any) stop()
     }
