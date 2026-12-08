@@ -1,0 +1,13 @@
+:Product: Geophysical Alert Message wwv.txt
+:Issued: 2026 Dec 07 2105 UTC
+# Prepared by the US Dept. of Commerce, NOAA, Space Weather Prediction Center
+#
+#          Geophysical Alert Message
+#
+Solar-terrestrial indices for 07 December follow.
+Solar flux 125 and estimated planetary A-index 9.
+The estimated planetary K-index at 2100 UTC on 07 December was 2.67.
+
+No space weather storms were observed for the past 24 hours.
+
+No space weather storms are predicted for the next 24 hours.
