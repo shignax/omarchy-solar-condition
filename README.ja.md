@@ -63,11 +63,14 @@ omarchy plugin remove hamradio.solar-condition
 ### 手元のソースからインストールする（開発用）
 
 ```bash
-./install.sh
+dest=~/.config/omarchy/plugins/hamradio.solar-condition
+mkdir -p "$dest/i18n"
+cp manifest.json BarWidget.qml Model.js "$dest/"
+cp i18n/*.json "$dest/i18n/"
 omarchy bar put hamradio.solar-condition --section right
 ```
 
-`install.sh` はファイルを `~/.config/omarchy/plugins/` にコピーします（Omarchy はシンボリックリンクのプラグインフォルダを受け付けません）。バーに古いコードのままの表示が残る場合は `omarchy restart shell` を実行してください。この方法で入れたものを `omarchy plugin remove hamradio.solar-condition` で削除すると、フォルダは削除されずにバックアップ用のフォルダへ移されます。
+フォルダをシンボリックリンクにせず、ファイルをコピーしてください（Omarchy はシンボリックリンクのプラグインフォルダを受け付けません）。変更するたびに `cp` の 2 行を実行し直します。バーに古いコードのままの表示が残る場合は `omarchy restart shell` を実行してください。この方法で入れたものを `omarchy plugin remove hamradio.solar-condition` で削除すると、フォルダは削除されずにバックアップ用のフォルダへ移されます。
 
 ## 設定
 

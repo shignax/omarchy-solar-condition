@@ -75,12 +75,15 @@ This disables the plugin and deletes its folder. Its settings stay in
 ### From a local checkout (development)
 
 ```bash
-./install.sh
+dest=~/.config/omarchy/plugins/hamradio.solar-condition
+mkdir -p "$dest/i18n"
+cp manifest.json BarWidget.qml Model.js "$dest/"
+cp i18n/*.json "$dest/i18n/"
 omarchy bar put hamradio.solar-condition --section right
 ```
 
-`install.sh` copies the files into `~/.config/omarchy/plugins/` (Omarchy
-rejects symlinked plugin folders). If the bar keeps showing old code, run
+Copy the files rather than symlinking the folder: Omarchy rejects symlinked
+plugin folders. Repeat the `cp` lines after each change. If the bar keeps showing old code, run
 `omarchy restart shell`. To remove a copy installed this way, run
 `omarchy plugin remove hamradio.solar-condition`; it is moved to a backup
 folder instead of being deleted.
