@@ -41,11 +41,33 @@ DXer が運用前に確認する指標と、現在発生中の宇宙天気イベ
 ## インストール
 
 ```bash
+omarchy plugin add https://github.com/shignax/omarchy-solar-condition.git --enable
+```
+
+`--enable` を付けるとプラグインが有効になり、バーのどこに置くかを聞かれます。自分で配置する場合は次のコマンドを使います。
+
+```bash
+omarchy bar put hamradio.solar-condition --section right
+```
+
+更新は `omarchy plugin update hamradio.solar-condition` で行います。
+
+### アンインストール
+
+```bash
+omarchy plugin remove hamradio.solar-condition
+```
+
+プラグインが無効になり、フォルダが削除されます。設定値は `~/.config/omarchy/shell.json` のウィジェットの項目に残るので、不要なら削除してください。
+
+### 手元のソースからインストールする（開発用）
+
+```bash
 ./install.sh
 omarchy bar put hamradio.solar-condition --section right
 ```
 
-`~/.config/omarchy/plugins/` 以下のファイルは保存すると再読み込みされます。バーに古いコードのままの表示が残る場合は `omarchy restart shell` を実行してください。
+`install.sh` はファイルを `~/.config/omarchy/plugins/` にコピーします（Omarchy はシンボリックリンクのプラグインフォルダを受け付けません）。バーに古いコードのままの表示が残る場合は `omarchy restart shell` を実行してください。この方法で入れたものを `omarchy plugin remove hamradio.solar-condition` で削除すると、フォルダは削除されずにバックアップ用のフォルダへ移されます。
 
 ## 設定
 
@@ -108,3 +130,7 @@ node --test tests/
 画面の文言はすべて `i18n/<言語コード>.json` にあります。Omarchy の言語コード（`en`、`ja`、`de`、`pt-BR` など）ごとに 1 ファイルです。全言語の一覧は `/usr/share/omarchy/default/i18n/locales.json` にあります。表示言語は Setup > Region > Language の設定に従い、切り替えるとすぐに反映されます。ファイルにないキーは、まず基本の言語（`pt-BR` → `pt`）、次に `en.json` の文言で表示されます。
 
 言語を追加するには、`en.json` を `i18n/<言語コード>.json` にコピーして値を翻訳してください。`%1`、`%2` などのプレースホルダーは残してください（順番は入れ替えて構いません）。ブランド名や単位（SFI、Kp、pfu、nT、N0NBH）は翻訳しません。SWPC の警報の見出しは、NOAA が発表した英語のまま表示されます。
+
+## ライセンス
+
+MIT です。[LICENSE](LICENSE) を参照してください。表示しているデータは、[データの取得元](#データの取得元)に挙げた各提供元から取得しています。

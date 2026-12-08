@@ -4,9 +4,14 @@
   "name": "Solar Condition",
   "version": "0.1.0",
   "author": "JJ1IFV nakai",
+  "license": "MIT",
   "description": "HF propagation indices for DXers (SFI, A, Kp, SSN, X-ray, protons, solar wind) and space weather events in progress",
-  "kinds": ["bar-widget"],
-  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
   "barWidget": {
     "displayName": "Solar Condition",
     "description": "SFI / A / Kp and radio blackouts, proton events and geomagnetic storms in progress",

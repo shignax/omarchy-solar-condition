@@ -51,12 +51,39 @@ notification; their end is still announced.
 ## Install
 
 ```bash
+omarchy plugin add https://github.com/shignax/omarchy-solar-condition.git --enable
+```
+
+`--enable` turns the plugin on and asks where to put it on the bar. To place it
+yourself instead:
+
+```bash
+omarchy bar put hamradio.solar-condition --section right
+```
+
+Update with `omarchy plugin update hamradio.solar-condition`.
+
+### Remove
+
+```bash
+omarchy plugin remove hamradio.solar-condition
+```
+
+This disables the plugin and deletes its folder. Its settings stay in
+`~/.config/omarchy/shell.json` until you remove the widget's entry there.
+
+### From a local checkout (development)
+
+```bash
 ./install.sh
 omarchy bar put hamradio.solar-condition --section right
 ```
 
-Edits under `~/.config/omarchy/plugins/` are picked up on save. If the bar keeps
-showing old code, run `omarchy restart shell`.
+`install.sh` copies the files into `~/.config/omarchy/plugins/` (Omarchy
+rejects symlinked plugin folders). If the bar keeps showing old code, run
+`omarchy restart shell`. To remove a copy installed this way, run
+`omarchy plugin remove hamradio.solar-condition`; it is moved to a backup
+folder instead of being deleted.
 
 ## Settings
 
@@ -136,3 +163,8 @@ To add a language, copy `en.json` to `i18n/<code>.json` and translate the
 values. Keep the `%1`, `%2` placeholders (their order may change), and leave
 brand names and units (SFI, Kp, pfu, nT, N0NBH) as they are. SWPC alert
 headlines are shown as NOAA issues them, in English.
+
+## License
+
+MIT — see [LICENSE](LICENSE). The data shown comes from the providers listed
+under [Data sources](#data-sources).
