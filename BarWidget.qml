@@ -1,5 +1,7 @@
 import QtQuick
+import QtQml
 import Quickshell
+import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -17,7 +19,8 @@ import "Model.js" as Model
 //   - N0NBH (www.hamqsl.com/solarxml.php): HF band forecast, at most every 30
 //     minutes, and only while `hamqsl` is on (default).
 // With `backgroundRefresh` off, nothing is fetched until the popup is opened.
-// Everything is size-limited and validated in Model.js.
+// Requests go through curl (argv, never a shell), which enforces each feed's
+// byte limit while receiving; what it returns is validated in Model.js.
 BarWidget {
   id: root
   moduleName: "hamradio.solar-condition"
@@ -164,94 +167,50 @@ BarWidget {
 
   // ---- networking -------------------------------------------------------
 
-  readonly property int timeoutMs: 20000
-  property var pending: ({})
+  // One curl per feed. curl enforces the feed's byte budget while it
+  // receives (--max-filesize aborts mid-transfer since curl 8.4, also without
+  // a Content-Length), so the shell never buffers more than that. No
+  // compression is requested, so the budget counts the bytes handed over.
+  // HTTPS only (redirects too), bounded by --max-time.
+  component Fetcher: Process {
+    id: fetcher
+    required property string slot
+    readonly property var source: Model.SOURCES[slot]
+    property var done: null
+    command: ["curl", "--silent", "--fail", "--proto", "=https", "--proto-redir", "=https",
+              "--max-redirs", "3", "--connect-timeout", "10", "--max-time", "20",
+              "--max-filesize", String(source.max), "--", source.url]
+    stdout: StdioCollector { id: body; waitForEnd: true }
+    onExited: function(exitCode) {
+      var callback = fetcher.done
+      fetcher.done = null
+      var text = exitCode === 0 ? String(body.text || "") : ""
+      if (text.length > source.max) text = ""
+      if (exitCode === 63) console.warn("solar-condition: " + slot + " aborted, over " + source.max + " bytes")
+      else if (exitCode !== 0) console.warn("solar-condition: " + slot + " failed, curl exit " + exitCode)
+      if (callback) callback(text)
+    }
+  }
 
-  // GET a Model.SOURCES entry as text into `done(text)`, "" on any failure.
-  // The size limit is enforced while the response arrives, not after: a
-  // Content-Length over the limit aborts at the headers, and `sizeGuard`
-  // aborts a transfer as soon as the received body passes the limit.
+  property var fetchers: ({})
+
+  Instantiator {
+    model: Object.keys(Model.SOURCES)
+    delegate: Fetcher {
+      required property string modelData
+      slot: modelData
+    }
+    onObjectAdded: function(index, object) { root.fetchers[object.slot] = object }
+  }
+
+  // Fetches a Model.SOURCES entry into `done(text)`, "" on any failure.
+  // False when that feed is still being fetched.
   function fetchText(slot, done) {
-    var source = Model.SOURCES[slot]
-    var prev = pending[slot]
-    if (prev) {
-      if (Date.now() - prev.started < timeoutMs) return false
-      cancel(slot, prev, "timeout")
-    }
-    var xhr = new XMLHttpRequest()
-    var entry = { xhr: xhr, started: Date.now(), done: done, finished: false, max: source.max }
-    pending[slot] = entry
-    watchdog.start()
-    xhr.onreadystatechange = function() {
-      if (entry.finished) return
-      if (xhr.readyState === XMLHttpRequest.HEADERS_RECEIVED) {
-        var declared = Number(xhr.getResponseHeader("Content-Length"))
-        if (declared > entry.max) root.cancel(slot, entry, "Content-Length " + declared)
-      } else if (xhr.readyState === XMLHttpRequest.LOADING) {
-        if (!root.oversized(entry)) sizeGuard.start()
-      } else if (xhr.readyState === XMLHttpRequest.DONE) {
-        root.finish(slot, entry, xhr.status === 200 && xhr.responseText.length <= entry.max ? xhr.responseText : "")
-      }
-    }
-    xhr.open("GET", source.url)
-    xhr.send()
+    var fetcher = fetchers[slot]
+    if (!fetcher || fetcher.running) return false
+    fetcher.done = done
+    fetcher.running = true
     return true
-  }
-
-  function finish(slot, entry, text) {
-    if (entry.finished) return
-    entry.finished = true
-    if (pending[slot] === entry) delete pending[slot]
-    entry.done(text)
-  }
-
-  // Fails the request first, so the abort's own DONE callback is ignored and
-  // the last valid data stays on screen.
-  function cancel(slot, entry, reason) {
-    if (entry.finished) return
-    console.warn("solar-condition: aborted " + slot + " (" + reason + ")")
-    finish(slot, entry, "")
-    entry.xhr.abort()
-  }
-
-  // True (and aborted) once a transfer in progress has passed its limit.
-  function oversized(entry) {
-    if (entry.finished || entry.xhr.readyState !== XMLHttpRequest.LOADING) return false
-    if (entry.xhr.responseText.length <= entry.max) return false
-    for (var slot in pending) if (pending[slot] === entry) cancel(slot, entry, "over " + entry.max + " bytes")
-    return true
-  }
-
-  // Checks transfers in progress against their size limit; runs only while
-  // something is downloading.
-  Timer {
-    id: sizeGuard
-    interval: 100
-    repeat: true
-    onTriggered: {
-      var loading = false
-      for (var slot in root.pending) {
-        var entry = root.pending[slot]
-        if (!root.oversized(entry) && entry.xhr.readyState === XMLHttpRequest.LOADING) loading = true
-      }
-      if (!loading) stop()
-    }
-  }
-
-  // Aborts requests that have hung past the timeout.
-  Timer {
-    id: watchdog
-    interval: 5000
-    repeat: true
-    onTriggered: {
-      var any = false
-      for (var slot in root.pending) {
-        var entry = root.pending[slot]
-        if (Date.now() - entry.started > root.timeoutMs) root.cancel(slot, entry, "timeout")
-        else any = true
-      }
-      if (!any) stop()
-    }
   }
 
   // Each parser returns null on bad input; a failed product keeps its old value.

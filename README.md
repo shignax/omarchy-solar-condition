@@ -145,8 +145,11 @@ are not official NOAA event declarations; for those, see the SWPC alerts.
 ### Network use
 
 All read-only HTTPS GETs, about 100 KB per round, every `refreshMinutes`
-(N0NBH at most every 30 minutes). Every response is size-limited and validated
-in `Model.js`. All text is shown as plain text.
+(N0NBH at most every 30 minutes). Requests are made with `curl` (8.4 or newer,
+part of Omarchy), run with an argument list rather than a shell. curl enforces
+each feed's byte limit while receiving (`--max-filesize`), allows HTTPS only and
+times out after 20 seconds, so the shell never buffers an oversized response.
+What it returns is validated in `Model.js`, and all text is shown as plain text.
 
 ## Tests
 

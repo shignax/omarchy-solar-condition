@@ -120,7 +120,7 @@ omarchy bar set hamradio.solar-condition renotifyMinutes 60 --json
 
 ### 通信
 
-すべて読み取り専用の HTTPS GET で、`refreshMinutes` ごとに 1 回あたり約 100 KB です（N0NBH は最短 30 分間隔）。レスポンスはすべて `Model.js` でサイズを制限して検証しています。文字列はすべてプレーンテキストとして表示します。
+すべて読み取り専用の HTTPS GET で、`refreshMinutes` ごとに 1 回あたり約 100 KB です（N0NBH は最短 30 分間隔）。取得には `curl`（8.4 以降。Omarchy に含まれています）を使い、シェルを介さず引数の配列で実行します。curl が受信しながら取得先ごとのバイト数の上限を守り（`--max-filesize`）、HTTPS 以外を拒否し、20 秒でタイムアウトするため、上限を超えるレスポンスをシェルが溜め込むことはありません。受け取ったデータは `Model.js` で検証し、文字列はすべてプレーンテキストとして表示します。
 
 ## テスト
 
